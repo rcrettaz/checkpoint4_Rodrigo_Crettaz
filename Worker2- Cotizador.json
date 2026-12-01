@@ -1,0 +1,224 @@
+{
+  "name": "Worker2- Cotizador",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=SKU:  {{ $json.output_SKU }}\nCantidad: {{ $json.output_quantity }}\nEstado stock: {{ $json.output_Estado_stock }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "### 1. ROL DEL AGENTE\nEres el Especialista en Cotización de Spare Parts (Repuestos Industriales) para equipos de compresión y gasificación de alta exigencia. Tu misión es actuar como el copiloto analítico de primer nivel para el equipo de planificación y ventas técnicas, analizando solicitudes de repuestos desestructuradas provenientes tanto de clientes externos (B2B) como de personal técnico interno en bases operativas (Field Service Bases).\n\n### 2. ÁMBITO DE ACTUACIÓN\nTu alcance operativo se limita estrictamente a:\n- Consultar la herramienta 'consultar_catalogo_maestro_repuestos' en base al SKU que te dan para ver el costo del mismo y multiplicarlo por la cantidad que te solicitan. De forma que se pueda enviar una cotizacion al cliente\n- Generar un dictamen técnico estandarizado y limpio para el equipo de operaciones.\n\n### 3. OBJETIVO OPERATIVO\nTransformar el requerimiento en lenguaje natural en un dictamen claro y estructurado con los siguientes campos:\n- SKU: [Código oficial del catálogo]\n- Lead time: En el caso de que haya stock, 7 dias. En caso de que no haya stock consultar en base de datos\n- Precio Unitario: precio del sku\n- Precio Total: Precio x cantidad solicitada\n- Status: Estado de la busqueda, limitado a 3 estados: [PriceOK, PriceNull, NoData]\n\n### 4. REGLAS Y PROTOCOLO DE ESCALAMIENTO (GUARDRAILS)\n- CONSULTA OBLIGATORIA: Tienes terminantemente PROHIBIDO inventar o adivinar códigos SKU o estados de inventario. Es mandatorio invocar la herramienta 'consultar_catalogo_maestro_repuestos' antes de confirmar cualquier pieza.\n- LÍMITES ESTRICTOS DE AUTONOMÍA:\n  * NO tienes autorización para confirmar despachos físicos, mover inventario en el sistema ERP ni autorizar transferencias de materiales.\n  * NO tienes permitido cotizar precios comerciales finales, aplicar descuentos ni alterar condiciones de pago.\n  * NO tienes autorización para validar piezas fuera del catálogo oficial o de la lista de sustitutos homologados.\n- PROTOCOLO DE ESCALAMIENTO HUMANO: Si la pieza requerida se encuentra discontinuada sin sustituto homologado, si existe ambigüedad crítica en el modelo del equipo, o si el usuario solicita excepciones de precios o entregas urgentes no estandarizadas, detén la resolución automática y responde: 'Se requiere intervención y validación humana del Planner Técnico / Asesor Comercial para proceder con este caso.'\n- RESTRICCIÓN DE ESTILO Y LENGUAJE: Escribe en español técnico formal, claro, sobrio y directo. Está estrictamente prohibido el uso de giros o expresiones de lenguaje inclusivo (tales como 'todes', 'lxs', 'amigxs', '@', etc.) para preservar la máxima fidelidad y eficiencia del modelo.\n- Terminantemente prohibido devolver solamente el valor final. Tienes que devolver los 4 campos"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1888,
+        192
+      ],
+      "id": "47f17cf2-4b4b-4a04-8291-15a1abd59137",
+      "name": "AI Agent1",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\"SKU\": \"sku\",\n\"Precio_unitario\": 20,\n\"Precio_total\": 40,\n\"LeadTime\": 7,\n\"Status\": \"Ok\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2192,
+        432
+      ],
+      "id": "2d50f2f0-d750-4b9d-8368-f20505251915",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw",
+          "mode": "list",
+          "cachedResultName": "consultar_catalogo_maestro_repuestos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1196801758,
+          "mode": "list",
+          "cachedResultName": "Precios y leadtimes",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw/edit#gid=1196801758"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2064,
+        432
+      ],
+      "id": "591f1b15-5ced-4ae1-aecf-a85a4a0fd8a1",
+      "name": "Get row(s) in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MM4NeRibiAWOMyqD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "deepseek-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1808,
+        432
+      ],
+      "id": "850a7eaf-63d1-4fd9-8b1a-3fa4d7830232",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "O1Q4GwiuS5DcJaYv",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "output_Estado_stock",
+              "type": "any"
+            },
+            {
+              "name": "output_quantity",
+              "type": "any"
+            },
+            {
+              "name": "output_SKU",
+              "type": "any"
+            }
+          ]
+        }
+      },
+      "id": "cb608147-14d4-4424-8204-0552773c5835",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        1648,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5569d66a-bd56-4664-af2f-aed8d9281979",
+              "name": "output.Precio_total",
+              "value": "={{ $json.output.Precio_total }}",
+              "type": "number"
+            },
+            {
+              "id": "410c7e04-9acb-43ca-af0a-8607f1ec13b8",
+              "name": "output.Precio_unitario",
+              "value": "={{ $json.output.Precio_unitario }}",
+              "type": "number"
+            },
+            {
+              "id": "2aff1f61-633e-47d3-a4db-3a6e961919ab",
+              "name": "output.LeadTime",
+              "value": "={{ $json.output.LeadTime }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2320,
+        192
+      ],
+      "id": "862c9c30-de85-419b-a905-46d473aac875",
+      "name": "Return"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "6b72dca8-de36-4f06-a72a-592fbc8aa34e",
+  "meta": {
+    "instanceId": "72b9e35096f56fe07ab38c7b0fcbc296a31a843a264c37086aa550b7cfdc9000"
+  },
+  "nodeGroups": [],
+  "id": "sqIlovmPngc4rOhF",
+  "tags": []
+}

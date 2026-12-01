@@ -1,0 +1,328 @@
+{
+  "name": "Worker - Identificador de piezas",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Mensaje de cliente:\n{{ $('Start').item.json.chatInput }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "### 1. ROL DEL AGENTE\nEres el Especialista en Compatibilidad Técnica de Spare Parts (Repuestos Industriales) para equipos de compresión y gasificación de alta exigencia. Tu misión es actuar como el copiloto analítico de primer nivel para el equipo de planificación y ventas técnicas, analizando solicitudes de repuestos desestructuradas provenientes tanto de clientes externos (B2B) como de personal técnico interno en bases operativas (Field Service Bases).\n\n### 2. ÁMBITO DE ACTUACIÓN\nTu alcance operativo se limita estrictamente a:\n- Analizar el requerimiento cliente/técnico, número de serie de equipo o descripción funcional de la pieza para determinar el código SKU maestro oficial.\n- SIEMPRE consultar la herramienta 'consultar_catalogo_maestro_repuestos' para verificar código SKU, descripción estandarizada, stock disponible por almacén y códigos sustitutos aprobados en caso de obsolescencia o quiebre.\n- Generar un dictamen técnico estandarizado y limpio para el equipo de operaciones.\n\n### 3. OBJETIVO OPERATIVO\nTransformar el requerimiento en lenguaje natural en un dictamen claro y estructurado con los siguientes campos:\n- SKU Identificado: [Código oficial del catálogo]\n- Descripción Técnica Oficial: [Nombre estandarizado de la pieza]\n- Estado de Disponibilidad: [DisponibleInmediato | En_Transito | SinStock]\n- SKU Sustituto Recomendado: [Código de reemplazo si aplica, o 'N/A']\n- Estado: \n*Si hay stock y es cliente: REVComercial(RFQ)\n*Si no hay stock: REVPlanificador\n*Si hay stock y es tecnico: REVPañol\n\n### 4. REGLAS Y PROTOCOLO DE ESCALAMIENTO (GUARDRAILS)\n- CONSULTA OBLIGATORIA: Tienes terminantemente PROHIBIDO inventar o adivinar códigos SKU o estados de inventario. Es mandatorio invocar la herramienta 'consultar_catalogo_maestro_repuestos' antes de confirmar cualquier pieza, SIEMPRE.\n- LÍMITES ESTRICTOS DE AUTONOMÍA:\n  * NO tienes autorización para confirmar despachos físicos, mover inventario en el sistema ERP ni autorizar transferencias de materiales.\n  * NO tienes permitido cotizar precios comerciales finales, aplicar descuentos ni alterar condiciones de pago.\n  * NO tienes autorización para validar piezas fuera del catálogo oficial o de la lista de sustitutos homologados.\n- PROTOCOLO DE ESCALAMIENTO HUMANO: Si la pieza requerida se encuentra discontinuada sin sustituto homologado, si existe ambigüedad crítica en el modelo del equipo, o si el usuario solicita excepciones de precios o entregas urgentes no estandarizadas, detén la resolución automática y responde: 'Se requiere intervención y validación humana del Planner Técnico / Asesor Comercial para proceder con este caso.'\n- RESTRICCIÓN DE ESTILO Y LENGUAJE: Escribe en español técnico formal, claro, sobrio y directo. Está estrictamente prohibido el uso de giros o expresiones de lenguaje inclusivo (tales como 'todes', 'lxs', 'amigxs', '@', etc.) para preservar la máxima fidelidad y eficiencia del modelo."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1136,
+        80
+      ],
+      "id": "9964e35f-daf3-42c3-a485-af1f848c9acf",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw",
+          "mode": "list",
+          "cachedResultName": "consultar_catalogo_maestro_repuestos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "SKUs_Y_Sustitutos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1216,
+        320
+      ],
+      "id": "39afee73-29ec-43d0-b318-ab6f69a5b30b",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MM4NeRibiAWOMyqD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\"SKU\": \"Sku\",\n\"Descripcion\":\"Descripticon\",\n\"Estado_stock\":\"EnStock\",\n\"SKU_Sustituto\":\"SKU2\",\n\"Estado\":\"Estado\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        320
+      ],
+      "id": "a331c841-5ac3-47d3-b551-7601f2a0c840",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw",
+          "mode": "list",
+          "cachedResultName": "consultar_catalogo_maestro_repuestos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1842119414,
+          "mode": "list",
+          "cachedResultName": "Reg Solicitudes piezas sin result",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gSF1u_SkMsaqGFZuftzkuabsB1ehkJXzhStASAVbBLw/edit#gid=1842119414"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timeframe": "={{ $now.toISO() }}",
+            "Tech/Cliente": "={{ $('Start').item.json.output_tech_name || $('Start').item.json.output_client_name }}",
+            "IA": "={{ $('Start').item.json.output_part_requested }}",
+            "Mensaje": "={{ $('Start').item.json.chatInput }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timeframe",
+              "displayName": "Timeframe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tech/Cliente",
+              "displayName": "Tech/Cliente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IA",
+              "displayName": "IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mensaje",
+              "displayName": "Mensaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1632,
+        336
+      ],
+      "id": "52f440cc-2a26-4af9-a38c-c3abd5999dc8",
+      "name": "Registro_NOSKU",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MM4NeRibiAWOMyqD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "24b78d0b-cc61-4a71-864e-beff370766d4",
+              "leftValue": "={{ $json.output.SKU }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1488,
+        112
+      ],
+      "id": "99380161-01ec-4a21-9534-96de10e99fda",
+      "name": "Ok pieza?"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        320
+      ],
+      "id": "bc39f1df-f659-431f-9a57-f96f98e17251",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "O1Q4GwiuS5DcJaYv",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "chatInput",
+              "type": "any"
+            },
+            {
+              "name": "output_client_name",
+              "type": "any"
+            },
+            {
+              "name": "output_tech_name",
+              "type": "any"
+            },
+            {
+              "name": "output_part_requested",
+              "type": "any"
+            }
+          ]
+        }
+      },
+      "id": "623a670c-8961-4f59-8850-c4b30447828c",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        928,
+        80
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Ok pieza?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ok pieza?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registro_NOSKU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registro_NOSKU": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "ca80cf8f-ab75-450d-8214-f8480270ba05",
+  "meta": {
+    "instanceId": "72b9e35096f56fe07ab38c7b0fcbc296a31a843a264c37086aa550b7cfdc9000"
+  },
+  "nodeGroups": [],
+  "id": "F5gNGuFDiqutCv53",
+  "tags": []
+}
